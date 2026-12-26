@@ -164,7 +164,7 @@ Report vulnerabilities privately as described in the [security policy](SECURITY.
 | Tag                       | Content                                           |
 | ------------------------- | ------------------------------------------------- |
 | `latest`                  | Latest release                                    |
-| `0.1.0`                   | A fixed release, built from the Git tag `v0.1.0`  |
+| `0.1.1`                   | A fixed release, built from the Git tag `v0.1.1`  |
 | `nightly`                 | Current state of `main`, checked every four hours |
 | `nightly-<commit>-<time>` | One particular nightly                            |
 
@@ -184,7 +184,7 @@ For other problems, check `docker compose logs webmail` and open an [issue](http
 
 ## Development
 
-Requires [Bun](https://bun.sh), Node.js 24, and Docker. Node.js 27 prereleases do not work with Next.js yet.
+Requires [Bun](https://bun.sh), Node.js 26 as in the image, and Docker. Node.js 27 prereleases do not work with Next.js yet.
 
 ```sh
 bun install
@@ -202,7 +202,7 @@ bun run dev
 | `docker build -t webmail .`      | Builds the image                                  |
 | `server/test-mailserver.sh stop` | Removes the test mail server                      |
 
-Pushing a tag such as `v0.1.0` publishes a release. Pre-releases such as `v0.2.0-beta.1` do not become `latest`.
+Pushing a tag such as `v0.1.1` publishes a release. Pre-releases such as `v0.2.0-beta.1` do not become `latest`.
 
 ## License
 

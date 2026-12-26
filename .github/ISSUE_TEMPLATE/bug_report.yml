@@ -26,7 +26,7 @@ body:
     attributes:
       label: webmail version
       description: Shown in the settings, or the tag of the image.
-      placeholder: 0.1.0, or nightly-1a2b3c4-20261226-16:00
+      placeholder: 0.1.1, or nightly-1a2b3c4-20261226-16:00
     validations:
       required: true
   - type: input
