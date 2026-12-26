@@ -1,0 +1,262 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --color-highlight: var(--highlight);
+  --color-highlight-border: var(--highlight-border);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-control: var(--control);
+  --color-star: var(--star);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #1d1a24;
+  --card: #ffffff;
+  --card-foreground: #1d1a24;
+  --popover: #ffffff;
+  --popover-foreground: #1d1a24;
+  --primary: #0b5c7a;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f1f6;
+  --secondary-foreground: #1d1a24;
+  --muted: #f5f4f7;
+  --muted-foreground: #696474;
+  --accent: #f3f1f6;
+  --accent-foreground: #1d1a24;
+  --destructive: #b3261e;
+  --border: #e6e4ea;
+  --input: #d5d2db;
+  --control: #bfbbc8;
+  --ring: #0b5c7a;
+  --highlight: #e4f1f6;
+  --highlight-border: #c3e0ea;
+  --success: #1c8a57;
+  --warning: #96540a;
+  --star: #b87503;
+  --radius: 0.625rem;
+  --sidebar: #f5f4f7;
+  --sidebar-foreground: #4b4656;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #1d1a24;
+  --sidebar-border: #e6e4ea;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #17141c;
+  --foreground: #efecf3;
+  --card: #1e1a25;
+  --card-foreground: #efecf3;
+  --popover: #221d2a;
+  --popover-foreground: #efecf3;
+  --primary: #79c4e0;
+  --primary-foreground: #04222e;
+  --secondary: #2a2433;
+  --secondary-foreground: #efecf3;
+  --muted: #211c29;
+  --muted-foreground: #a7a0b3;
+  --accent: #2a2433;
+  --accent-foreground: #efecf3;
+  --destructive: #ff8f85;
+  --border: #322c3c;
+  --input: #453d52;
+  --control: #5b5269;
+  --ring: #79c4e0;
+  --highlight: #14323e;
+  --highlight-border: #1f4a5b;
+  --success: #55c48f;
+  --warning: #e9aa5b;
+  --star: #e9aa5b;
+  --sidebar: #1c1823;
+  --sidebar-foreground: #bdb6c8;
+  --sidebar-accent: #2a2433;
+  --sidebar-accent-foreground: #efecf3;
+  --sidebar-border: #322c3c;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body {
+    @apply bg-background text-foreground text-[0.9375rem] leading-normal antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  [role="switch"]:not(:disabled) {
+    cursor: pointer;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/*
+ * Placeholders keep their space right away but only become visible when an
+ * answer takes longer than usual.
+ */
+@utility appear-late {
+  animation: appear-late 0s 400ms both;
+}
+@keyframes appear-late {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+
+/* Long lists: the browser only renders what is visible. */
+@utility lazy-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 66px;
+}
+
+@utility thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+
+/* The three widths of the interface: columns, narrow navigation, phone. */
+@custom-variant wide (@media (min-width: 1000px));
+@custom-variant max-wide (@media (max-width: 999px));
+@custom-variant phone (@media (max-width: 759px));
+
+/* Next to the folders, see the columns in mail-app.tsx. */
+:root {
+  --toast-left: 20px;
+}
+@media (min-width: 760px) {
+  :root {
+    --toast-left: 74px;
+  }
+}
+@media (min-width: 1000px) {
+  :root {
+    --toast-left: 230px;
+  }
+}
+
+/* Looks like the mail that is sent, see rich.ts. */
+.rich-text {
+  display: flex;
+  flex-direction: column;
+
+  & .tiptap {
+    flex: 1;
+    outline: none;
+    overflow-wrap: anywhere;
+    white-space: break-spaces;
+  }
+  & :is(ul, ol) {
+    margin: 0.5em 0;
+    padding-left: 1.8em;
+  }
+  & ul {
+    list-style: disc;
+  }
+  & ol {
+    list-style: decimal;
+  }
+  & blockquote {
+    margin: 0.5em 0;
+    padding-left: 0.9em;
+    border-left: 2px solid var(--input);
+  }
+  & :is(h1, h2, h3) {
+    margin: 0.6em 0 0.2em;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  & h1 {
+    font-size: 1.5em;
+  }
+  & h2 {
+    font-size: 1.25em;
+  }
+  & h3 {
+    font-size: 1.1em;
+  }
+  & .tiptap > :first-child {
+    margin-top: 0;
+  }
+  & a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  & .selected {
+    background: Highlight;
+  }
+  & .is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--muted-foreground);
+  }
+}

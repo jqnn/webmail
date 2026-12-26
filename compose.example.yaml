@@ -1,0 +1,20 @@
+# Webmail next to an existing docker-mailserver. If its compose file is at hand,
+# the service "webmail" can also be copied there.
+services:
+  webmail:
+    # Or a fixed version, see https://github.com/jqnn/webmail/releases
+    image: ghcr.io/jqnn/webmail:latest
+    container_name: webmail
+    restart: unless-stopped
+    ports:
+      # Only reachable locally. For access from outside, use a reverse proxy with HTTPS.
+      - "127.0.0.1:3000:3000"
+    environment:
+      # The name for which the mail server has its certificate.
+      MAIL_HOST: mail.example.com
+      # If the container is reached under another name, for example in a shared
+      # network, that one goes above and the name in the certificate here:
+      # MAIL_TLS_NAME: mail.example.com
+      APP_NAME: Mail
+    volumes:
+      - ./webmail-data:/data

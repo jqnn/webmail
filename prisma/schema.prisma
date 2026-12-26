@@ -1,0 +1,120 @@
+generator client {
+    provider = "prisma-client"
+    output   = "../generated/prisma"
+    runtime  = "nodejs"
+}
+
+datasource db {
+    provider = "sqlite"
+}
+
+/// A mailbox on the mail server that has signed in here at least once.
+model Account {
+    /// Login name on the mail server, in lower case.
+    email       String          @id
+    /// Shown as the sender's name.
+    name        String          @default("")
+    signature   String          @default("")
+    createdAt   DateTime        @default(now())
+    lastLoginAt DateTime        @default(now())
+    sessions    Session[]
+    identities  Identity[]
+    mailboxes   Mailbox[]
+    contacts    Contact[]
+    trusted     TrustedSender[]
+}
+
+model Session {
+    /// SHA-256 of the token from the cookie.
+    id        String   @id
+    email     String
+    account   Account  @relation(fields: [email], references: [email], onDelete: Cascade)
+    /// The mail password, encrypted with a key that only the cookie contains.
+    secret    String
+    createdAt DateTime @default(now())
+    expiresAt DateTime
+
+    @@index([email])
+    @@index([expiresAt])
+}
+
+/// Further addresses of an account. IMAP does not reveal aliases.
+model Identity {
+    id      Int     @id @default(autoincrement())
+    email   String
+    account Account @relation(fields: [email], references: [email], onDelete: Cascade)
+    address String
+
+    @@unique([email, address])
+}
+
+/// Everything below is only a cache of the mail server and may be deleted.
+model Mailbox {
+    id          Int       @id @default(autoincrement())
+    email       String
+    account     Account   @relation(fields: [email], references: [email], onDelete: Cascade)
+    path        String
+    /// If the server changes this number, all UIDs are void.
+    uidValidity String
+    /// First UID that has not been fetched yet. 0: nothing was fetched so far.
+    uidNext     Int       @default(1)
+    /// Mails below this UID are still missing. 1: everything is there.
+    oldestUid   Int       @default(1)
+    /// Last seen change number for flags, if the server supports it.
+    modseq      String    @default("0")
+    /// Number of mails on the server at that time.
+    total       Int       @default(0)
+    messages    Message[]
+
+    @@unique([email, path])
+}
+
+model Message {
+    id          Int      @id @default(autoincrement())
+    mailboxId   Int
+    mailbox     Mailbox  @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+    uid         Int
+    messageId   String
+    /// Message-ID of the first mail in the conversation.
+    threadKey   String
+    subject     String
+    fromName    String
+    fromAddress String
+    /// JSON: [{ name, address }] of To and Cc.
+    recipients  String
+    /// Lower case text that the quick search looks through.
+    haystack    String
+    date        DateTime
+    seen        Boolean
+    flagged     Boolean
+    answered    Boolean
+    attachment  Boolean
+
+    @@unique([mailboxId, uid])
+    @@index([mailboxId, date, uid])
+    @@index([mailboxId, threadKey, date, uid])
+    @@index([threadKey])
+    @@index([messageId])
+}
+
+/// Suggestions for the recipient fields.
+model Contact {
+    email   String
+    account Account  @relation(fields: [email], references: [email], onDelete: Cascade)
+    address String
+    name    String
+    /// Mails sent to this address count more than received ones.
+    score   Int      @default(0)
+    lastAt  DateTime
+
+    @@id([email, address])
+}
+
+/// Senders whose images are always loaded.
+model TrustedSender {
+    email   String
+    account Account @relation(fields: [email], references: [email], onDelete: Cascade)
+    address String
+
+    @@id([email, address])
+}

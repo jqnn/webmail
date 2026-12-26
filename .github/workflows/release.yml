@@ -1,0 +1,74 @@
+name: Release
+
+# A tag such as v0.1.0 publishes the image as 0.1.0 and latest.
+# Pre-releases such as v0.2.0-beta.1 only get their version, not latest.
+# The unreleased state of main is published every 4 hours as nightly, and also
+# under a name of its own with commit and time.
+on:
+  push:
+    tags: ["v*.*.*"]
+  schedule:
+    - cron: "0 */4 * * *"
+      timezone: Europe/Berlin
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  packages: write
+  id-token: write # for the signature
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  # Skips the run if main has not changed since the last nightly.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.compare.outputs.build }}
+      nightly: ${{ steps.name.outputs.nightly }}
+      nightly-tag: ${{ steps.name.outputs.tag }}
+    steps:
+      # Image tags must not contain a colon.
+      - id: name
+        run: |
+          nightly="nightly-${GITHUB_SHA::7}-$(TZ=Europe/Berlin date +%Y%m%d-%H:%M)"
+          echo "nightly=$nightly" >> "$GITHUB_OUTPUT"
+          echo "tag=${nightly//:/}" >> "$GITHUB_OUTPUT"
+      - id: compare
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh run list -R "$GITHUB_REPOSITORY" --workflow release.yml \
+            --branch main --status success --limit 1 --json headSha --jq '.[].headSha')
+          if [ "$last" = "$GITHUB_SHA" ]; then echo "build=false" >> "$GITHUB_OUTPUT"; fi
+
+  # Builds each platform on its own native runner and combines them.
+  image:
+    needs: changes
+    if: needs.changes.outputs.build != 'false' && (github.ref_type == 'tag' || github.ref_name == 'main')
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    with:
+      output: image
+      push: true
+      platforms: linux/amd64,linux/arm64
+      build-args: |
+        VERSION=${{ github.ref_type == 'tag' && github.ref_name || needs.changes.outputs.nightly }}
+      meta-images: ghcr.io/${{ github.repository }}
+      meta-tags: |
+        type=semver,pattern={{version}}
+        type=raw,value=nightly,enable=${{ github.ref_name == 'main' }}
+        type=raw,value=${{ needs.changes.outputs.nightly-tag }},enable=${{ github.ref_name == 'main' }}
+      set-meta-labels: true
+      sbom: true
+      # Signatures are recorded in a public log, so a private repository does not
+      # sign: its name would be visible there.
+      sign: ${{ github.event.repository.visibility == 'public' && 'true' || 'false' }}
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}

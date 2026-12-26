@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run format:check
+      - run: bun run check
+
+  # Reads, moves and sends mails with a real docker-mailserver.
+  mailserver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MAIL_HOST: 127.0.0.1
+      IMAP_PORT: "19993"
+      IMAP_SECURITY: tls
+      SMTP_PORT: "19465"
+      SIEVE_PORT: "14190"
+      SMTP_SECURITY: tls
+      MAIL_TLS_VERIFY: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: server/test-mailserver.sh
+      - run: bun run test:mailserver
+      - if: failure()
+        run: docker logs --tail 200 webmail-mailserver
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t webmail .
+      - name: Start the image
+        run: |
+          docker run -d --name webmail -p 3000:3000 -e MAIL_HOST=mail.example.com webmail
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:3000/api/health \
+            || { docker logs webmail; exit 1; }
+          curl -fsS http://127.0.0.1:3000/login | grep -q password
+          docker rm -f webmail
+      # Only fails on vulnerabilities that already have a fix. Pinned to a commit
+      # instead of a tag, because this action's tags have been tampered with before.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: webmail
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

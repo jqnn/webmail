@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Webmail Entwürfe</title>
+<meta name="claude:search" content="Drei klickbare Entwürfe für eine Webmail-Oberfläche zum Vergleichen: klassische drei Spalten, ein gelber Briefkasten mit den offenen Antworten zuerst, und eine dichte dunkle Tabelle mit Tastaturkürzeln. Umschaltbar zwischen Hell und Dunkel sowie Desktop und Handy. Webmail mockups, email client design comparison.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1d1d);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5c5c5c,#adadad);--line:light-dark(#dcdcdc,#3a3a3a);--stage:light-dark(#c9c9c9,#0c0c0c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:8px 20px;padding:6px 16px;border-bottom:1px solid var(--line)}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;padding:0 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+button:hover{background:light-dark(#f0f0f0,#2c2c2c)}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}:focus-visible{outline:2px solid #2b7de9;outline-offset:1px}
+div{display:flex;gap:2px}p{margin:0;flex:1;color:var(--mute);text-wrap:pretty}
+main{background:var(--stage);display:grid;place-items:stretch center;overflow:hidden}
+iframe{border:0;width:100%;height:100%;background:var(--bg);display:block}
+main.phone{padding:20px;place-items:center}main.phone iframe{width:390px;max-width:100%;height:min(844px,100%);border-radius:26px;box-shadow:0 0 0 8px #111}
+@media(max-width:1100px){header{flex-wrap:wrap}p{order:9;flex-basis:100%;padding-bottom:4px}}
+@media(max-width:700px){#view{display:none}header{padding:4px 8px;justify-content:space-between}button{padding:0 9px;font-size:14px}header{gap:0}p{display:none}}
+</style></head><body>
+<header><div id="pick" role="group" aria-label="Entwurf"><button data-v="a">A Drei Spalten</button><button data-v="b">B Briefkasten</button><button data-v="c">C Tafel</button></div><p id="what"></p><div id="view" role="group" aria-label="Größe"><button data-v="desk">Desktop</button><button data-v="phone">Handy</button></div><div role="group" aria-label="Farben"><button id="dark">Dunkel</button></div></header>
+<main><iframe id="f" title="Entwurf"></iframe></main>
+<script>{
+const WHAT = {
+  a: "Vertraut und ruhig, im Stil deiner headscale-ui. Ordner, Liste und Mail stehen nebeneinander.",
+  b: "Wer auf Antwort wartet, liegt oben. Alles andere ist nach Art gebündelt. Eine Mail öffnet sich als Blatt.",
+  c: "Dicht und schnell. Jede deiner Adressen hat eine Farbe, alles geht per Tastatur: J, K, X, E, R, C, Z.",
+};
+const f = document.getElementById("f"), dark = document.getElementById("dark"), own = { a: 0, b: 0, c: 1 };
+let cur = "a", night = null, view = "desk";
+const paint = () => f.contentWindow?.postMessage({ theme: night ? "dark" : "light" }, "*");
+function show(v) {
+  cur = v; night = own[v]; f.src = v + ".html"; sync(); try { history.replaceState(null, "", "#" + v); } catch {}
+}
+function sync() {
+  document.querySelectorAll("#pick button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === cur));
+  document.querySelectorAll("#view button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === view));
+  document.querySelector("main").className = view; dark.setAttribute("aria-pressed", !!night);
+  document.getElementById("what").textContent = WHAT[cur]; f.title = "Entwurf " + cur.toUpperCase();
+}
+f.addEventListener("load", paint);
+document.getElementById("pick").addEventListener("click", (e) => e.target.dataset.v && show(e.target.dataset.v));
+document.getElementById("view").addEventListener("click", (e) => { if (e.target.dataset.v) { view = e.target.dataset.v; sync(); } });
+dark.addEventListener("click", () => { night = night ? 0 : 1; own[cur] = night; sync(); paint(); });
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (WHAT[h] && h !== cur) show(h); });
+show(WHAT[location.hash.slice(1)] ? location.hash.slice(1) : "a");
+}</script></body></html>

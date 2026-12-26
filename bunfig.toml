@@ -1,0 +1,8 @@
+[install]
+# Waits a week before new versions, so that tampered packages are noticed first.
+minimumReleaseAge = 604800
+# The fixed versions of known vulnerabilities, see "overrides" in package.json.
+minimumReleaseAgeExcludes = ["deepmerge-ts", "effect", "mysql2"]
+
+[test]
+preload = ["./src/test/setup.ts"]

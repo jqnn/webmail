@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entwurf A, Drei Spalten</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17141c);--side:light-dark(#f5f4f7,#1c1823);--ink:light-dark(#1d1a24,#efecf3);--soft:light-dark(#4b4656,#bdb6c8);--mute:light-dark(#696474,#a7a0b3);--line:light-dark(#e6e4ea,#322c3c);--ctl:light-dark(#d5d2db,#453d52);--pick:light-dark(#f3f1f6,#2a2433);--raise:light-dark(#fff,#2a2433);--acc:light-dark(#0b5c7a,#79c4e0);--on:light-dark(#fff,#04222e);--tint:light-dark(#e4f1f6,#14323e);--bad:light-dark(#b3261e,#ff8f85);--star:light-dark(#b87503,#e9aa5b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;scrollbar-width:thin;scrollbar-color:var(--ctl) transparent}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Schibsted Grotesk",system-ui,sans-serif;display:grid;grid-template:100% / 216px minmax(300px,384px) minmax(0,1fr);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav{background:var(--side);padding:20px 12px 16px;display:flex;flex-direction:column;overflow:auto;color:var(--soft)}
+nav h1{font-size:17px;margin:0 12px 18px;color:var(--ink);letter-spacing:-.01em}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--acc);color:var(--on);border-radius:9px;min-height:40px;padding:0 16px;font-weight:500}
+.primary:hover{filter:brightness(1.1)}
+nav .primary{margin-bottom:18px}
+nav h2{font-size:14px;font-weight:400;color:var(--mute);margin:24px 12px 4px}
+.nav{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid transparent}
+.nav:hover{background:var(--pick)}.nav[aria-current=true],.nav[aria-pressed=true]{background:var(--raise);border-color:var(--line);color:var(--ink);font-weight:500}
+.nav[aria-current=true] .i{color:var(--acc)}.nav b{margin-left:auto;font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
+.nav span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me{margin-top:auto;padding:24px 12px 0;font-size:14px;color:var(--mute)}.me b{display:block;color:var(--ink);font-weight:500;font-size:15px}
+.bar{height:4px;border-radius:2px;background:var(--ctl);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:21%;background:var(--soft)}
+#list{border-right:1px solid var(--line);display:flex;flex-direction:column}
+.find{padding:16px 16px 8px;display:flex;gap:8px;align-items:center}
+.find label{flex:1;display:flex;align-items:center;gap:10px;border:1px solid var(--ctl);border-radius:9px;height:40px;padding:0 12px;color:var(--mute)}
+.find label:focus-within{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+#q{border:0;background:none;outline:0;width:100%;color:var(--ink)}#q::placeholder,textarea::placeholder{color:var(--mute)}
+#rows{overflow:auto;flex:1;padding:0 8px 24px}
+#rows h3{font-size:14px;font-weight:600;margin:18px 12px 6px}
+.row1{position:relative;border-radius:10px}.row1:hover{background:light-dark(#f9f8fb,#1e1a25)}.row1.on{background:var(--pick)}
+.row1>button:first-child{display:grid;grid-template-columns:36px minmax(0,1fr) auto;column-gap:12px;width:100%;padding:11px 12px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;grid-row:1/3;background:var(--h);color:var(--hi)}
+.nm,.sj{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm{font-size:14px;color:var(--mute);white-space:nowrap}
+.sj{color:var(--mute);font-size:14px;grid-column:2}.mk{display:flex;gap:6px;justify-content:flex-end;align-items:center;color:var(--mute)}.mk .i{width:15px;height:15px}
+.new .nm,.new .sj{font-weight:600;color:var(--ink)}.dot{width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.st .i-star{fill:var(--star);stroke:var(--star)}
+.quick{position:absolute;right:8px;top:50%;translate:0 -50%;display:none;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:2px}
+@media(hover:hover){.row1:hover .quick,.row1:focus-within .quick{display:flex}.row1:has(>button:first-child:focus-visible) .quick{display:flex}}
+.ib{width:36px;height:36px;display:grid;place-items:center;border-radius:8px;color:var(--soft)}.ib:hover{background:var(--pick);color:var(--ink)}
+#reader{overflow:auto;position:relative}
+.tools{position:sticky;top:0;background:var(--bg);display:flex;gap:4px;padding:16px 40px 8px;align-items:center;z-index:2}.tools .sp{flex:1}.tools>button{flex:none}
+.line{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ctl);border-radius:9px;min-height:40px;padding:0 14px;font-weight:500}.line:hover{background:var(--pick)}
+article{max-width:760px;padding:12px 40px 120px}
+article h2{font-size:26px;line-height:1.2;letter-spacing:-.015em;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);font-size:14px;margin:0 0 8px}
+.msg{padding:22px 0;border-bottom:1px solid var(--line)}.msg:last-of-type{border:0}
+.msg header{display:grid;grid-template-columns:36px 1fr auto;column-gap:12px;align-items:center;margin-bottom:12px}
+.msg header .av{grid-row:1/3}.msg header b{font-weight:600}.msg header small{grid-column:2;color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.txt{padding-left:48px;font-size:16px;line-height:1.6;max-width:68ch}.txt p{margin:0 0 .8em}
+.files{list-style:none;margin:14px 0 0 48px;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.files button{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:9px 14px 9px 12px}.files button:hover{border-color:var(--mute)}
+.files span{display:grid;line-height:1.3}.files b{font-weight:500;font-size:14px}.files small{color:var(--mute);font-size:13px}
+.pic button{display:block;padding:0;overflow:hidden;width:176px}.pic svg{display:block;width:100%;height:118px}.pic span{padding:8px 12px 10px}
+.blocked{display:flex;align-items:center;gap:12px;background:var(--tint);border-radius:10px;padding:12px 14px;margin:12px 0;font-size:14px}.blocked span{flex:1}.blocked button{font-weight:600;white-space:nowrap;min-height:32px}
+.answer{display:flex;align-items:center;gap:12px;border:1px solid var(--ctl);border-radius:12px;width:100%;min-height:56px;padding:0 18px;color:var(--mute);margin-top:8px}.answer:hover{border-color:var(--acc)}
+.empty{display:grid;gap:4px;padding:48px 16px;text-align:center;color:var(--mute);justify-items:center}.empty b{color:var(--ink);font-weight:600}.empty button{margin-top:10px;color:var(--acc);font-weight:500;min-height:40px}
+#compose{position:fixed;inset:auto 24px 24px auto;margin:0;width:min(560px,calc(100vw - 32px));border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:0;box-shadow:0 18px 50px -12px #1d1a2466;z-index:9}
+.c-head{display:flex;justify-content:space-between;align-items:center;padding:12px 10px 8px 20px;font-weight:600}
+.composer label{display:flex;gap:12px;margin:0 20px;border-bottom:1px solid var(--line);align-items:center;min-height:44px}.composer label span{width:56px;color:var(--mute)}
+.composer input,.composer select{border:0;background:none;outline:0;flex:1;height:43px}.composer select option{background:var(--bg)}.composer label:focus-within{border-color:var(--acc)}
+.composer textarea{display:block;width:100%;height:230px;border:0;background:none;outline:0;padding:16px 20px;resize:none;line-height:1.6}
+.composer .row{display:flex;gap:8px;padding:12px 20px 18px}.ghost{padding:0 14px;min-height:40px;border-radius:9px;color:var(--mute)}.ghost:hover{background:var(--pick)}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:24px;background:light-dark(#1d1a24,#efecf3);color:light-dark(#fff,#1d1a24);border-radius:10px;padding:4px 8px 4px 18px;display:flex;gap:10px;align-items:center;min-height:48px;z-index:10;white-space:nowrap}#toast[hidden]{display:none}#toast button{font-weight:600;padding:0 12px;min-height:40px;border-radius:7px;color:light-dark(#9fdcf3,#0b5c7a)}
+.only-s{display:none!important}
+@media(max-width:1000px){body{grid-template-columns:64px minmax(260px,340px) minmax(0,1fr)}nav h1,nav h2,.nav span,.nav b,.addr,.me,nav .primary span{display:none}.nav{justify-content:center;padding:0}nav{padding-inline:10px}nav .primary{padding:0}article{padding-inline:24px}.tools{padding-inline:24px}.line[data-move] span{display:none}.txt,.files{padding-left:0;margin-left:0}}
+@media(max-width:760px){body{grid-template:minmax(0,1fr) auto / minmax(0,1fr)}#list,#reader{grid-area:1/1}#list{border:0}#reader{display:none;background:var(--bg)}body.reading #reader{display:block;z-index:3}
+nav{grid-row:2;flex-direction:row;padding:6px 8px;border-top:1px solid var(--line);justify-content:space-around;overflow:visible}nav .primary{order:9;width:48px;height:44px;margin:0}.nav{width:48px;min-height:44px}.nav.rare{display:none}.only-s{display:grid!important}.tools{padding:10px 12px}article{padding:8px 18px 100px}article h2{font-size:23px}.pic{flex:1 1 40%}.pic button{width:100%}#toast{bottom:76px}#compose{inset:auto 0 0 0;width:100%;max-width:none;border-radius:14px 14px 0 0}.line span{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<nav aria-label="Ordner"><h1>Lindenhof Mail</h1><button class="primary" data-compose aria-label="Neue Mail"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Neue Mail</span></button><div id="folders" style="display:contents"></div>
+<h2>Deine Adressen</h2><div id="addrs" class="addr"></div><div class="me"><b>Mira Lindner</b>2,1 von 10 GB belegt<div class="bar"><i></i></div></div></nav>
+<section id="list" aria-label="Mails"><div class="find"><label><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" placeholder="Alle Mails durchsuchen" aria-label="Alle Mails durchsuchen"></label></div><div id="rows"></div></section>
+<main id="reader"></main>
+<dialog id="compose" aria-label="Mail schreiben"><div class="c-head"><span class="c-title"></span><button class="ib" data-close aria-label="Schließen"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="c-body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="mock.js"></script>
+<script>
+window.MODELESS = true;
+const HUES = [[330, 45], [200, 45], [35, 60], [150, 32], [265, 45], [5, 55]];
+const av = (n) => { const [h, s] = HUES[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % 6]; return `<span class="av" style="--h:light-dark(hsl(${h} ${s}% 89%),hsl(${h} 28% 27%));--hi:light-dark(hsl(${h} 60% 25%),hsl(${h} 60% 85%))">${initials(n)}</span>`; };
+function render() {
+  document.body.classList.toggle("reading", S.reading);
+  $("#folders").innerHTML = FOLDERS.map(([k, n, i]) => `<button class="nav ${["spam", "papierkorb"].includes(k) ? "rare" : ""}" data-folder="${k}" aria-label="${n}" aria-current="${k === S.folder && !S.q}">${icon(i)}<span>${n}</span>${unread(k) ? `<b>${unread(k)}</b>` : ""}</button>`).join("");
+  $("#addrs").innerHTML = Object.entries(ADDR).map(([k, a]) => `<button class="nav" data-addr="${k}" aria-pressed="${S.addr === k}" title="Nur Mails an ${a}"><span>${a.split("@")[0]}@</span></button>`).join("");
+  let day = "";
+  const l = visible();
+  $("#rows").innerHTML = l.map((m) => `${m.day !== day ? `<h3>${(day = m.day)}</h3>` : ""}<div class="row1 ${m.id === S.sel ? "on" : ""} ${m.unread ? "new" : ""}"><button data-open="${m.id}">${av(m.name)}<span class="nm">${esc(m.name)}</span><span class="tm">${m.when}</span><span class="sj">${esc(m.subj)}</span><span class="mk ${m.star ? "st" : ""}">${m.star ? icon("star") : ""}${m.files ? icon("clip") : ""}${m.unread ? '<i class="dot" title="Ungelesen"></i>' : ""}</span></button><div class="quick"><button class="ib" data-move="archiv" data-id="${m.id}" aria-label="Archivieren">${icon("archive")}</button><button class="ib" data-move="papierkorb" data-id="${m.id}" aria-label="Löschen">${icon("trash")}</button></div></div>`).join("") || empty();
+  const m = S.sel && byId(S.sel);
+  $("#reader").innerHTML = !m ? '<div class="empty"><b>Keine Mail ausgewählt</b><span>Wähle links eine Mail aus.</span></div>' : `<div class="tools"><button class="ib only-s" data-back aria-label="Zurück">${icon("back")}</button><button class="line" data-reply="${m.id}">${icon("reply")}Antworten</button><button class="line" data-move="archiv" data-id="${m.id}">${icon("archive")}<span>Archivieren</span></button><span class="sp"></span><button class="ib ${m.star ? "st" : ""}" data-star="${m.id}" aria-label="Markieren" aria-pressed="${!!m.star}">${icon("star")}</button><button class="ib" data-move="spam" data-id="${m.id}" aria-label="Als Spam melden">${icon("ban")}</button><button class="ib" data-move="papierkorb" data-id="${m.id}" aria-label="Löschen">${icon("trash")}</button></div>
+  <article><h2>${esc(m.subj)}</h2><p class="sub">An ${ADDR[m.to]}</p>${blocked(m)}${m.thread.map((t, i) => { const n = t.me ? "Mira Lindner" : t.from || m.name; return `<section class="msg"><header>${av(n)}<b>${t.me ? "Du" : esc(n)}</b><span class="tm">${t.when}</span><small>${t.me ? "an " + esc(m.name) : t.from ? "an alle" : esc(m.mail)}</small></header><div class="txt">${t.body}</div>${i === m.thread.length - 1 ? files(m) : ""}</section>`; }).join("")}<button class="answer" data-reply="${m.id}">${icon("reply")}${esc(m.kind === "menschen" ? m.name.split(" ")[0] : m.name)} antworten</button></article>`;
+}
+S.sel = 1; byId(1).unread = 0; render();
+</script></body></html>
