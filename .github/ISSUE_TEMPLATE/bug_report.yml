@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [troubleshooting section](https://github.com/jqnn/webmail#troubleshooting) first. Report vulnerabilities [privately](https://github.com/jqnn/webmail/security/advisories/new) instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a conversation
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: webmail version
+      description: Shown in the settings, or the tag of the image.
+      placeholder: 0.1.0, or nightly-1a2b3c4-20261226-16:00
+    validations:
+      required: true
+  - type: input
+    id: mailserver
+    attributes:
+      label: docker-mailserver version
+      description: The tag of its image. Name the mail server if it is another one.
+      placeholder: 15.1.0
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Firefox on Android
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `docker compose logs webmail`. Remove mail addresses, passwords, and other private data first.
+      render: text

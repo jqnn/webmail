@@ -3,6 +3,8 @@
 # webmail
 
 [![CI](https://github.com/jqnn/webmail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jqnn/webmail/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jqnn/webmail)](https://github.com/jqnn/webmail/releases/latest)
+[![License](https://img.shields.io/github/license/jqnn/webmail)](LICENSE)
 
 A fast, self-hosted webmail for [docker-mailserver](https://github.com/docker-mailserver/docker-mailserver). It talks to the mail server over IMAP, SMTP, and ManageSieve, needs no changes to it apart from [one Fail2ban exception](#fail2ban) and, for filter rules, [one setting](#filter-rules-and-vacation-notice), and comes as a single container of about 55 MB.
 
@@ -21,6 +23,7 @@ A fast, self-hosted webmail for [docker-mailserver](https://github.com/docker-ma
 - [Operations](#operations)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
+- [License](#license)
 
 ## Features
 
@@ -147,6 +150,8 @@ Searching sender and subject is always fast. For the text of the mails, the mail
 - **Sender addresses.** Set `SPOOF_PROTECTION=1` in docker-mailserver, so that it only lets people send from their own mailbox and aliases.
 - **Rights.** The container starts as root only to take over `/data`, and then continues as user 1000. With `user:` in the compose file, it never has root rights; the directory must then be writable for that user.
 
+Report vulnerabilities privately as described in the [security policy](SECURITY.md), not in a public issue.
+
 ## Operations
 
 - **Health.** `GET /api/health` answers `{"status":"ok"}`. The image uses it for its own health check. It does not test the mail server.
@@ -175,6 +180,8 @@ All images are built for `linux/amd64` and `linux/arm64`.
 | The mail server does not offer access to filters              | `ENABLE_MANAGESIEVE=1` is missing in docker-mailserver, or port 4190 cannot be reached. The log names the reason                        |
 | New mail only shows up after a minute                         | The proxy buffers or closes `/api/events`                                                                                               |
 
+For other problems, check `docker compose logs webmail` and open an [issue](https://github.com/jqnn/webmail/issues). Remove mail addresses and other private data from the logs first.
+
 ## Development
 
 Requires [Bun](https://bun.sh), Node.js 24, and Docker. Node.js 27 prereleases do not work with Next.js yet.
@@ -196,3 +203,9 @@ bun run dev
 | `server/test-mailserver.sh stop` | Removes the test mail server                      |
 
 Pushing a tag such as `v0.1.0` publishes a release. Pre-releases such as `v0.2.0-beta.1` do not become `latest`.
+
+## License
+
+Copyright 2026 Jan Scherping. Licensed under the [Apache License 2.0](LICENSE).
+
+webmail is an independent project and is not affiliated with docker-mailserver.
