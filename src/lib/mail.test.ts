@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { isAddress, parsePeople } from "./address";
+import { contactsOf, countsForContacts } from "./contacts";
 import {
   forwardSubject,
   quoted,
@@ -228,5 +229,54 @@ describe("links", () => {
         .map((l) => l.text)
         .join(""),
     ).toBe(text);
+  });
+});
+
+describe("contactsOf", () => {
+  const own = ["mira@x.example", "post@x.example"];
+  const mail = (from: string, to: string[]) => ({
+    fromName: "",
+    fromAddress: from,
+    recipients: JSON.stringify(to.map((address) => p(address))),
+    date: new Date(0),
+  });
+  it("counts mails from an alias or a subaddress as sent", () => {
+    const found = contactsOf(
+      [
+        mail("post@x.example", ["theo@x.example"]),
+        mail("mira+shop@x.example", ["theo@x.example"]),
+      ],
+      own,
+    );
+    expect(found.map(({ address, score }) => [address, score])).toEqual([
+      ["theo@x.example", 10],
+    ]);
+  });
+  it("never suggests own addresses", () => {
+    const found = contactsOf(
+      [
+        mail("mira@x.example", ["mira@x.example", "post+a@x.example"]),
+        mail("theo@x.example", ["mira@x.example"]),
+      ],
+      own,
+    );
+    expect(found.map(({ address, score }) => [address, score])).toEqual([
+      ["theo@x.example", 1],
+    ]);
+  });
+});
+
+describe("countsForContacts", () => {
+  it("leaves out drafts, junk and trash", () => {
+    expect(countsForContacts("Drafts", "drafts")).toBe(false);
+    expect(countsForContacts("Spam", "junk")).toBe(false);
+    expect(countsForContacts("Sent", "sent")).toBe(true);
+    expect(countsForContacts("INBOX", "inbox")).toBe(true);
+  });
+  it("goes by the name of folders without a role", () => {
+    expect(countsForContacts("Entwürfe", null)).toBe(false);
+    expect(countsForContacts("Old/Drafts", null)).toBe(false);
+    expect(countsForContacts("Papierkorb", null)).toBe(false);
+    expect(countsForContacts("Projekte", null)).toBe(true);
   });
 });
