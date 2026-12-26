@@ -28,6 +28,7 @@ const { saveUpload } = await import("./uploads");
 const { getFilters, saveFilters } = await import("./filters");
 const { withSieve } = await import("./managesieve");
 const { suggestAddresses } = await import("./account");
+const { suggestContacts } = await import("./contacts");
 const { syncFolder, warmUp } = await import("./sync");
 const { fetchFolders, knownFolders } = await import("./folders");
 
@@ -330,6 +331,52 @@ describe("writing", () => {
       state: "failed",
       error: { key: "senderRejected", values: { address } },
     });
+  }, 30_000);
+
+  const contacts = () =>
+    db.contact.findMany({
+      where: { email: mira.email },
+      select: { address: true, score: true },
+    });
+
+  it("remembers the recipients of a mail from an alias, not the alias", async () => {
+    await db.contact.deleteMany({ where: { email: mira.email } });
+    const address = "post@lindenhof.example";
+    await db.identity.create({ data: { email: mira.email, address } });
+    const { id } = await send(mira, {
+      ...letter,
+      from: address,
+      subject: "Vom Alias",
+    });
+    expect(await outcomeOf(mira, id)).toEqual({ state: "sent", refused: null });
+    await syncFolder(mira, "Sent");
+    expect(await contacts()).toEqual([{ address: theo.email, score: 5 }]);
+    expect(
+      (await suggestContacts(mira.email, "theo")).map((p) => p.address),
+    ).toEqual([theo.email]);
+    expect(await suggestContacts(mira.email, "post")).toEqual([]);
+  }, 30_000);
+
+  it("does not count drafts as sent mails", async () => {
+    await db.contact.deleteMany({ where: { email: mira.email } });
+    const typo = { name: "", address: "tippfehler@lindenhof.example" };
+    let draft: number | undefined;
+    // Saved again and again while writing, as the composer does.
+    for (const subject of ["Ent", "Entwu", "Entwurf"])
+      ({ draft } = await saveDraft(mira, {
+        ...letter,
+        to: [typo],
+        subject,
+        draft,
+      }));
+    expect(await contacts()).toEqual([]);
+    expect(await suggestContacts(mira.email, "tippfehler")).toEqual([]);
+
+    // Sent once the typo is fixed: counts once, through the sent folder.
+    const { id } = await send(mira, { ...letter, subject: "Entwurf", draft });
+    expect(await outcomeOf(mira, id)).toEqual({ state: "sent", refused: null });
+    await syncFolder(mira, "Sent");
+    expect(await contacts()).toEqual([{ address: theo.email, score: 5 }]);
   }, 30_000);
 });
 

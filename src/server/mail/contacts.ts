@@ -1,39 +1,22 @@
 import "server-only";
 
-import type { Person } from "~/lib/mail";
+import { contactsOf, countsForContacts } from "~/lib/contacts";
+import type { Person, Role } from "~/lib/mail";
 import { db } from "~/server/db";
+import { ownAddresses } from "./account";
 import type { MailRecord } from "./headers";
-
-/** Nobody wants to write to these. */
-const MACHINE =
-  /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounces?|notifications?|newsletter)\b|noreply/i;
 
 /** Remembers whom mails came from and went to, as suggestions. */
 export async function remember(
   email: string,
-  path: string,
+  folder: { path: string; role: Role | null },
   records: MailRecord[],
 ) {
-  if (/junk|spam|trash|papierkorb/i.test(path)) return;
-  const found = new Map<string, Person & { score: number; at: number }>();
-  const note = ({ name, address }: Person, score: number, at: Date) => {
-    if (!address || MACHINE.test(address)) return;
-    const known = found.get(address);
-    found.set(address, {
-      address,
-      name: name || known?.name || "",
-      score: (known?.score ?? 0) + score,
-      at: Math.max(known?.at ?? 0, at.getTime()),
-    });
-  };
-  for (const mail of records)
-    if (mail.fromAddress === email)
-      for (const person of JSON.parse(mail.recipients) as Person[])
-        note(person, 5, mail.date);
-    else note({ name: mail.fromName, address: mail.fromAddress }, 1, mail.date);
-  if (!found.size) return;
+  if (!countsForContacts(folder.path, folder.role)) return;
+  const found = contactsOf(records, await ownAddresses(email));
+  if (!found.length) return;
   await db.$transaction(
-    [...found.values()].map(
+    found.map(
       ({ address, name, score, at }) =>
         db.$executeRaw`
           INSERT INTO "Contact" ("email", "address", "name", "score", "lastAt")

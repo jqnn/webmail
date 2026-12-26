@@ -8,7 +8,12 @@ import { log } from "~/server/log";
 import { shared } from "~/server/shared";
 import { remember } from "./contacts";
 import { announce } from "./events";
-import { fetchFolders, statusQuery, type ServerFolder } from "./folders";
+import {
+  fetchFolders,
+  roleOf,
+  statusQuery,
+  type ServerFolder,
+} from "./folders";
 import { headerQuery, toRecord, type MailRecord } from "./headers";
 import {
   refresh,
@@ -123,6 +128,8 @@ async function sync(
     });
     return true;
   }
+  // Before the folder is opened, as it may need a connection of its own.
+  const role = await roleOf(credentials, path);
 
   return withMailbox(credentials, path, async (client) => {
     let changed = isNew;
@@ -143,7 +150,7 @@ async function sync(
           .filter(({ uid }) => uid && (isNew || uid >= mailbox.uidNext))
           .map(toRecord);
     if (fresh.length) {
-      await insert(mailbox, email, fresh);
+      await insert(mailbox, email, role, fresh);
       changed = true;
     }
 
@@ -213,6 +220,7 @@ async function sync(
 async function insert(
   mailbox: Pick<Mailbox, "id" | "path">,
   email: string,
+  role: Role | null,
   records: MailRecord[],
 ) {
   const known = new Set(
@@ -234,7 +242,7 @@ async function insert(
     .map((record) => ({ ...record, mailboxId: mailbox.id }));
   if (!data.length) return;
   await db.message.createMany({ data });
-  await remember(email, mailbox.path, data);
+  await remember(email, { path: mailbox.path, role }, data);
 }
 
 async function updateFlags(
@@ -314,6 +322,7 @@ export const fetchOlder = (
       where: { email_path: { email, path } },
     });
     if (!mailbox || mailbox.oldestUid === 1) return "nothing";
+    const role = await roleOf(credentials, path);
     return withMailbox(credentials, path, async (client) => {
       const uids = (
         (await client.search(
@@ -327,6 +336,7 @@ export const fetchOlder = (
         await insert(
           mailbox,
           email,
+          role,
           (await client.fetchAll(uidSet(uids), headerQuery, { uid: true }))
             .filter(({ uid }) => uid)
             .map(toRecord),
