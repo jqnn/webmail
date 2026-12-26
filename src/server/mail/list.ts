@@ -264,15 +264,20 @@ export async function conversation(
     .filter(({ role }) => role && ["drafts", "junk", "trash"].includes(role))
     .map(({ path }) => path)
     .filter((path) => path !== folder);
-  const all = await db.message.findMany({
+  // Of a very long conversation only the newest mails.
+  const newest = await db.message.findMany({
     where: {
       threadKey: mail.threadKey,
       mailbox: { email, path: { notIn: hidden } },
     },
     include: { mailbox: { select: { path: true } } },
-    orderBy: [{ date: "asc" }, { uid: "asc" }],
+    orderBy: [{ date: "desc" }, { uid: "desc" }],
     take: 200,
   });
+  // An older one that was opened takes the place of the oldest.
+  if (!newest.some(({ id }) => id === mail.id))
+    newest.splice(-1, 1, { ...mail, mailbox: { path: folder } });
+  const all = newest.reverse();
   // A mail to oneself lies in two folders, but is one mail.
   const here = new Set(
     all.filter((m) => m.mailbox.path === folder).map((m) => m.messageId),

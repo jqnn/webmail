@@ -162,6 +162,37 @@ describe("lists", () => {
       (await conversation(mira, "INBOX", row!.uid)).map((m) => m.subject),
     ).toEqual(["Mail 261", "Mail 300"]);
   });
+
+  it("shows the newest mails of a very long conversation", async () => {
+    // Older than the other mails, so that those stay at the top of the list.
+    await withImap(mira, async (client) => {
+      for (let n = 0; n <= 205; n++)
+        await client.append(
+          "INBOX",
+          Buffer.from(
+            `From: Tracker <tracker@x.example>\r\nTo: post@lindenhof.example\r\nSubject: Faden ${n}\r\nMessage-ID: <faden${n}@x>\r\n${n ? "References: <faden0@x>\r\n" : ""}\r\nFaden ${n}\r\n`,
+          ),
+          [],
+          new Date(Date.UTC(2025, 0, 1, 0, n)),
+        );
+    });
+    await syncFolder(mira, "INBOX");
+    const thread = await db.message.findMany({
+      where: { subject: { startsWith: "Faden " } },
+      orderBy: { date: "asc" },
+    });
+    expect(thread).toHaveLength(206);
+    const subjects = async (uid: number) =>
+      (await conversation(mira, "INBOX", uid)).map((m) => m.subject);
+    const faden = (from: number, count: number) =>
+      Array.from({ length: count }, (_, i) => `Faden ${from + i}`);
+    expect(await subjects(thread.at(-1)!.uid)).toEqual(faden(6, 200));
+    // An opened mail further back is shown all the same.
+    expect(await subjects(thread[0]!.uid)).toEqual([
+      "Faden 0",
+      ...faden(7, 199),
+    ]);
+  }, 60_000);
 });
 
 describe("actions", () => {
