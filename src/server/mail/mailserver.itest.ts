@@ -586,3 +586,30 @@ it("does not show a folder as empty while it is fetched for the first time", asy
   await first;
   expect(during.rows).toHaveLength(rows.length);
 });
+
+it("says when a long text was cut, also outside ASCII", async () => {
+  const mail = (id: string, text: string) =>
+    Buffer.from(
+      `From: <a@x.example>\r\nTo: ${mira.email}\r\nSubject: Umlaute ${id}\r\nMessage-ID: <${id}@x>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${Buffer.from(text).toString("base64").replace(/.{76}/g, "$&\r\n")}\r\n`,
+    );
+  const uidOf = (id: string) =>
+    withImap(mira, async (client) => {
+      await client.mailboxOpen("INBOX");
+      const uids = await client.search(
+        { header: { "message-id": `<${id}@x>` } },
+        { uid: true },
+      );
+      return (uids || [])[0]!;
+    });
+  await withImap(mira, async (client) => {
+    await client.append("INBOX", mail("cut-long", `a${"ä".repeat(1_200_000)}`));
+    await client.append("INBOX", mail("cut-short", "ä".repeat(1000)));
+  });
+
+  const long = await readBody(mira, "INBOX", await uidOf("cut-long"));
+  expect(long.cut).toBe(true);
+  // The limit cuts the last "ä" in half, which is left out.
+  expect(long.text).toBe(`a${"ä".repeat(999_999)}`);
+  const short = await readBody(mira, "INBOX", await uidOf("cut-short"));
+  expect(short).toMatchObject({ text: "ä".repeat(1000), cut: false });
+}, 30_000);
