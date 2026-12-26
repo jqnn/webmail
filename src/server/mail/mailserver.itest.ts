@@ -94,6 +94,26 @@ it("refuses a wrong password and names the reason", async () => {
   expect((error as InstanceType<typeof MailError>).key).toBe("signIn");
 });
 
+it("lets no more than five wrong passwords through, even at once", async () => {
+  const { createCaller } = await import("~/server/api/root");
+  const { de } = await import("~/test/setup");
+  const caller = createCaller({
+    session: null,
+    i18n: de,
+    headers: new Headers(),
+  });
+  const reasons = await Promise.all(
+    Array.from({ length: 12 }, () =>
+      caller.account.signIn({ email: theo.email, password: "falsch" }).then(
+        () => "signed in",
+        (error: { cause?: { key?: string } }) => error.cause?.key,
+      ),
+    ),
+  );
+  expect(reasons.filter((key) => key === "credentials")).toHaveLength(5);
+  expect(reasons.filter((key) => key === "tooMany")).toHaveLength(7);
+}, 60_000);
+
 describe("lists", () => {
   it("shows the newest mails first and loads a long folder in steps", async () => {
     await withImap(mira, async (client) => {

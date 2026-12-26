@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 import { isAddress } from "~/lib/address";
-import { clearFailures, limited, recordFailure } from "~/server/auth/limit";
+import {
+  begin,
+  clearFailures,
+  limited,
+  recordFailure,
+} from "~/server/auth/limit";
 import {
   createSession,
   endSession,
@@ -35,6 +40,8 @@ export const accountRouter = createTRPCRouter({
       // Fewer than the six failures after which docker-mailserver blocks.
       if (limited(input.email, 5) || limited("everyone", 100))
         throw new MailError("tooMany");
+      // Counted at once: nothing waits between the test above and this line.
+      const done = [begin(input.email), begin("everyone")];
       try {
         await withImap(input, async () => undefined);
       } catch (error) {
@@ -44,6 +51,8 @@ export const accountRouter = createTRPCRouter({
         recordFailure("everyone");
         log.warn("account", "sign-in refused", { email: input.email });
         throw new MailError("credentials");
+      } finally {
+        done.forEach((end) => end());
       }
       clearFailures(input.email);
       await createSession(input);

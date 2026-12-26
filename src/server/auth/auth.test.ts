@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { isForeign } from "~/server/foreign";
-import { clearFailures, limited, recordFailure } from "./limit";
+import { begin, clearFailures, limited, recordFailure } from "./limit";
 import { digest, seal, unseal } from "./seal";
 
 describe("seal", () => {
@@ -34,6 +34,20 @@ describe("limit", () => {
     expect(limited("b@x.example", 5)).toBe(false);
     clearFailures("a@x.example");
     expect(limited("a@x.example", 5)).toBe(false);
+  });
+  it("counts attempts that are still being checked", () => {
+    const ends = Array.from({ length: 5 }, () => {
+      expect(limited("c@x.example", 5)).toBe(false);
+      return begin("c@x.example");
+    });
+    expect(limited("c@x.example", 5)).toBe(true);
+    ends[0]!();
+    ends[0]!();
+    expect(limited("c@x.example", 5)).toBe(false);
+    recordFailure("c@x.example");
+    expect(limited("c@x.example", 5)).toBe(true);
+    ends.slice(1).forEach((end) => end());
+    expect(limited("c@x.example", 5)).toBe(false);
   });
 });
 
