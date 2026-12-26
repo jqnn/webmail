@@ -162,6 +162,48 @@ describe("lists", () => {
     ).toEqual(["Mail 261", "Mail 300"]);
   });
 
+  it("notices a deletion and a new mail before a folder is cached completely", async () => {
+    // A folder of its own, so that INBOX stays as the other tests expect it.
+    const folder = "Stapel";
+    await withImap(mira, async (client) => {
+      await client.mailboxDelete(folder).catch(() => undefined);
+      await client.mailboxCreate(folder);
+      for (let n = 1001; n <= 1260; n++)
+        await client.append(
+          folder,
+          append(n),
+          [],
+          new Date(Date.UTC(2026, 1, 1, 0, n - 1000)),
+        );
+    });
+    await listFolder(mira, { folder });
+    const box = await db.mailbox.findFirstOrThrow({ where: { path: folder } });
+    try {
+      expect(box.oldestUid).toBeGreaterThan(1);
+      const mail = (n: number) =>
+        db.message.findFirst({
+          where: { mailboxId: box.id, subject: `Mail ${n}` },
+        });
+      const gone = await mail(1250);
+      expect(gone).not.toBeNull();
+      await withImap(mira, async (client) => {
+        await client.mailboxOpen(folder);
+        await client.messageDelete(String(gone!.uid), { uid: true });
+        await client.append(folder, append(1261));
+      });
+      expect(await syncFolder(mira, folder)).toBe(true);
+      expect(await mail(1250)).toBeNull();
+      expect(await mail(1261)).not.toBeNull();
+      expect(await syncFolder(mira, folder)).toBe(false);
+    } finally {
+      await withImap(mira, async (client) => {
+        await client.mailboxOpen("INBOX");
+        await client.mailboxDelete(folder);
+      });
+      await db.mailbox.delete({ where: { id: box.id } });
+    }
+  }, 60_000);
+
   it("shows the newest mails of a very long conversation", async () => {
     // Older than the other mails, so that those stay at the top of the list.
     await withImap(mira, async (client) => {
