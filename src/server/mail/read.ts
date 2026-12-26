@@ -24,12 +24,18 @@ async function textOf(client: ImapFlow, uid: number, part: string) {
     uid: true,
     maxBytes: MAX_TEXT,
   });
-  if (!content) return "";
-  return (await readAll(content))
-    .toString("utf8")
+  if (!content) return { text: "", cut: false };
+  const bytes = await readAll(content);
+  // imapflow stops exactly at maxBytes. Count bytes, not characters:
+  // outside ASCII a character takes more than one byte.
+  const cut = bytes.length >= MAX_TEXT;
+  // As a stream, the decoder drops a character the limit cut in half.
+  const text = new TextDecoder()
+    .decode(bytes, { stream: cut })
     .replace(/^\uFEFF/, "")
     .replace(/\r\n?/g, "\n")
     .replaceAll("\u0000", "");
+  return { text, cut };
 }
 
 /** Text and attachments of one mail. Does not mark it as read. */
@@ -52,13 +58,13 @@ export const readBody = (
     if (!message) throw new MailError("gone");
     const { envelope = {}, bodyStructure, headers } = message;
     const parts = partsOf(bodyStructure);
-    const text = parts.text && (await textOf(client, uid, parts.text));
-    const html = parts.html && (await textOf(client, uid, parts.html));
+    const text = parts.text ? await textOf(client, uid, parts.text) : null;
+    const html = parts.html ? await textOf(client, uid, parts.html) : null;
     const from = people(envelope.from);
     return {
-      text,
-      html,
-      cut: [text, html].some((t) => t && t.length >= MAX_TEXT * 0.98),
+      text: text?.text ?? null,
+      html: html?.text ?? null,
+      cut: Boolean(text?.cut || html?.cut),
       attachments: parts.attachments.map((file) => ({
         ...file,
         name: clean(file.name, 200),
