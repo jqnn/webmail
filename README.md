@@ -164,7 +164,7 @@ Report vulnerabilities privately as described in the [security policy](SECURITY.
 | Tag                       | Content                                           |
 | ------------------------- | ------------------------------------------------- |
 | `latest`                  | Latest release                                    |
-| `0.1.1`                   | A fixed release, built from the Git tag `v0.1.1`  |
+| `0.1.2`                   | A fixed release, built from the Git tag `v0.1.2`  |
 | `nightly`                 | Current state of `main`, checked every four hours |
 | `nightly-<commit>-<time>` | One particular nightly                            |
 
@@ -202,7 +202,7 @@ bun run dev
 | `docker build -t webmail .`      | Builds the image                                  |
 | `server/test-mailserver.sh stop` | Removes the test mail server                      |
 
-Pushing a tag such as `v0.1.1` publishes a release. Pre-releases such as `v0.2.0-beta.1` do not become `latest`.
+Pushing a tag such as `v0.1.2` publishes a release. Pre-releases such as `v0.2.0-beta.1` do not become `latest`.
 
 ## License
 
