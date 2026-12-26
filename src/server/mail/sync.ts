@@ -173,12 +173,23 @@ async function sync(
       if (await updateFlags(mailbox.id, flags)) changed = true;
     }
 
-    // Deleted mails: only looked for when the numbers do not add up.
+    // Deleted mails: only looked for when the numbers do not add up. Mails that
+    // came after `now` was taken are not in its total.
+    const late = now.uidNext
+      ? fresh.filter(({ uid }) => uid >= now.uidNext).length
+      : 0;
     const cached = await db.message.count({
       where: { mailboxId: mailbox.id },
     });
     const complete = isNew ? exists <= FIRST : mailbox.oldestUid === 1;
-    if (!isNew && (complete ? cached !== exists : now.total !== mailbox.total))
+    // Not all here: a new mail hides a deleted one in the total, so the new ones
+    // are counted in.
+    if (
+      !isNew &&
+      (complete
+        ? cached !== exists
+        : now.total !== mailbox.total + fresh.length - late)
+    )
       if (await removeMissing(mailbox)) changed = true;
 
     const highest = Math.max(
@@ -190,7 +201,8 @@ async function sync(
       data: {
         uidNext: Math.max(highest + 1, now.uidNext),
         modseq: now.modseq,
-        total: now.total,
+        // So that the next run counts the late ones as known.
+        total: now.total + late,
         ...(isNew && {
           oldestUid: complete ? 1 : Math.min(...fresh.map(({ uid }) => uid)),
         }),

@@ -163,6 +163,48 @@ describe("lists", () => {
     ).toEqual(["Mail 261", "Mail 300"]);
   });
 
+  it("notices a deletion and a new mail before a folder is cached completely", async () => {
+    // A folder of its own, so that INBOX stays as the other tests expect it.
+    const folder = "Stapel";
+    await withImap(mira, async (client) => {
+      await client.mailboxDelete(folder).catch(() => undefined);
+      await client.mailboxCreate(folder);
+      for (let n = 1001; n <= 1260; n++)
+        await client.append(
+          folder,
+          append(n),
+          [],
+          new Date(Date.UTC(2026, 1, 1, 0, n - 1000)),
+        );
+    });
+    await listFolder(mira, { folder });
+    const box = await db.mailbox.findFirstOrThrow({ where: { path: folder } });
+    try {
+      expect(box.oldestUid).toBeGreaterThan(1);
+      const mail = (n: number) =>
+        db.message.findFirst({
+          where: { mailboxId: box.id, subject: `Mail ${n}` },
+        });
+      const gone = await mail(1250);
+      expect(gone).not.toBeNull();
+      await withImap(mira, async (client) => {
+        await client.mailboxOpen(folder);
+        await client.messageDelete(String(gone!.uid), { uid: true });
+        await client.append(folder, append(1261));
+      });
+      expect(await syncFolder(mira, folder)).toBe(true);
+      expect(await mail(1250)).toBeNull();
+      expect(await mail(1261)).not.toBeNull();
+      expect(await syncFolder(mira, folder)).toBe(false);
+    } finally {
+      await withImap(mira, async (client) => {
+        await client.mailboxOpen("INBOX");
+        await client.mailboxDelete(folder);
+      });
+      await db.mailbox.delete({ where: { id: box.id } });
+    }
+  }, 60_000);
+
   it("shows the newest mails of a very long conversation", async () => {
     // Older than the other mails, so that those stay at the top of the list.
     await withImap(mira, async (client) => {
@@ -591,3 +633,30 @@ it("does not show a folder as empty while it is fetched for the first time", asy
   await first;
   expect(during.rows).toHaveLength(rows.length);
 });
+
+it("says when a long text was cut, also outside ASCII", async () => {
+  const mail = (id: string, text: string) =>
+    Buffer.from(
+      `From: <a@x.example>\r\nTo: ${mira.email}\r\nSubject: Umlaute ${id}\r\nMessage-ID: <${id}@x>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${Buffer.from(text).toString("base64").replace(/.{76}/g, "$&\r\n")}\r\n`,
+    );
+  const uidOf = (id: string) =>
+    withImap(mira, async (client) => {
+      await client.mailboxOpen("INBOX");
+      const uids = await client.search(
+        { header: { "message-id": `<${id}@x>` } },
+        { uid: true },
+      );
+      return (uids || [])[0]!;
+    });
+  await withImap(mira, async (client) => {
+    await client.append("INBOX", mail("cut-long", `a${"ä".repeat(1_200_000)}`));
+    await client.append("INBOX", mail("cut-short", "ä".repeat(1000)));
+  });
+
+  const long = await readBody(mira, "INBOX", await uidOf("cut-long"));
+  expect(long.cut).toBe(true);
+  // The limit cuts the last "ä" in half, which is left out.
+  expect(long.text).toBe(`a${"ä".repeat(999_999)}`);
+  const short = await readBody(mira, "INBOX", await uidOf("cut-short"));
+  expect(short).toMatchObject({ text: "ä".repeat(1000), cut: false });
+}, 30_000);
