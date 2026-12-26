@@ -1,6 +1,6 @@
 # Alpine's own Node.js is about half the size of the official image. Comes with
 # the languages of the world, otherwise dates would only appear in English.
-FROM alpine:3.23 AS base
+FROM alpine:3.25 AS base
 # The upgrade brings security fixes that are newer than the Alpine image.
 RUN apk upgrade --no-cache && apk add --no-cache nodejs icu-data-full
 ENV NEXT_TELEMETRY_DISABLED=1
